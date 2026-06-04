@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frida Call Graph Viewer</title>
+<script src="https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js"></script>
+<style>
+:root {
+    --bg: #1a1a2e;
+    --panel-bg: #16213e;
+    --text: #e0e0e0;
+    --accent: #0f3460;
+    --highlight: #e94560;
+    --border: #2a2a4a;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+header {
+    background: var(--panel-bg);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+}
+header h1 { font-size: 1.2em; font-weight: 600; white-space: nowrap; }
+header .subtitle { font-size: 0.75em; color: #888; }
+.btn {
+    padding: 6px 14px; border: 1px solid var(--border);
+    background: var(--accent); color: var(--text);
+    border-radius: 4px; cursor: pointer; font-size: 0.85em;
+    transition: background 0.2s; white-space: nowrap;
+}
+.btn:hover { background: #1a4a8a; }
+.btn.active { background: var(--highlight); }
+input[type=text] {
+    padding: 5px 10px; border: 1px solid var(--border);
+    background: #1a1a3e; color: var(--text);
+    border-radius: 4px; font-size: 0.85em; width: 200px;
+}
+input[type=text]::placeholder { color: #666; }
+.spacer { flex: 1; }
+
+main { display: flex; flex: 1; overflow: hidden; }
+
+aside {
+    width: 280px; background: var(--panel-bg);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow-y: auto; flex-shrink: 0; padding: 12px; gap: 12px;
+}
+aside h3 { font-size: 0.85em; text-transform: uppercase; color: #888; letter-spacing: 0.5px; }
+.stat-row { display: flex; justify-content: space-between; font-size: 0.85em; padding: 2px 0; }
+.stat-row .val { color: var(--highlight); font-weight: 600; }
+
+#class-list { max-height: 300px; overflow-y: auto; font-size: 0.8em; }
+.class-item {
+    padding: 4px 6px; cursor: pointer; border-radius: 3px;
+    display: flex; justify-content: space-between; align-items: center;
+}
+.class-item:hover { background: var(--accent); }
+.class-item.selected { background: var(--highlight); }
+.class-item .dot { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex-shrink: 0; }
+.class-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.class-item .cnt { color: #888; font-size: 0.85em; margin-left: 6px; }
+
+#graph-container { flex: 1; position: relative; }
+#graph { width: 100%; height: 100%; }
+
+#drop-overlay {
+    position: absolute; inset: 0;
+    background: rgba(26, 26, 46, 0.92);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; z-index: 10;
+    border: 2px dashed #555; margin: 20px; border-radius: 12px;
+    cursor: pointer; transition: border-color 0.3s;
+}
+#drop-overlay:hover, #drop-overlay.drag-over { border-color: var(--highlight); }
+#drop-overlay .icon { font-size: 3em; margin-bottom: 10px; }
+#drop-overlay p { color: #888; font-size: 0.9em; }
+
+.legend { font-size: 0.75em; color: #888; margin-top: 8px; }
+.legend span { margin-right: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>🔗 Frida Call Graph</h1>
+    <span class="subtitle">Method call visualization</span>
+    <span class="spacer"></span>
+    <button class="btn active" id="btn-physics" title="Toggle physics simulation">⚡ Physics</button>
+    <input type="text" id="search-input" placeholder="Search method or class…">
+    <button class="btn" id="btn-fit">⊞ Fit</button>
+    <button class="btn" id="btn-reset">↺ Reset</button>
+    <button class="btn" id="btn-export">📷 Export PNG</button>
+</header>
+
+<main>
+    <aside>
+        <h3>📊 Statistics</h3>
+        <div id="stats">
+            <div class="stat-row"><span>Nodes (methods)</span><span class="val" id="stat-nodes">—</span></div>
+            <div class="stat-row"><span>Edges (calls)</span><span class="val" id="stat-edges">—</span></div>
+            <div class="stat-row"><span>Total Calls</span><span class="val" id="stat-calls">—</span></div>
+        </div>
+
+        <h3>📦 Classes</h3>
+        <input type="text" id="class-filter" placeholder="Filter classes…" style="width:100%;" oninput="filterClasses()">
+        <div id="class-list"></div>
+
+        <h3>🔍 Focus Node</h3>
+        <div id="focus-info" style="font-size:0.8em; color:#888;">Click a node to see details</div>
+
+        <h3>🔑 Legend</h3>
+        <div class="legend">
+            <span>🔵 Node = Method</span><br>
+            <span>→   Edge = Call</span><br>
+            <span>Size ∝ Call count</span><br>
+            <span>Click to highlight neighbors</span><br>
+            <span>Double-click to focus</span><br>
+            <span>Ctrl+F to search</span>
+        </div>
+    </aside>
+
+    <div id="graph-container">
+        <div id="graph"></div>
+        <div id="drop-overlay" onclick="document.getElementById('file-input').click()">
+            <div class="icon">📂</div>
+            <p>Drop callgraph.json here<br>or click to browse</p>
+            <p style="font-size:0.7em;margin-top:8px;">Or <a href="#" onclick="event.stopPropagation();loadSample();return false;" style="color:var(--highlight);">load sample data</a></p>
+        </div>
+        <input type="file" id="file-input" accept=".json" style="display:none" onchange="handleFile(event)">
+    </div>
+</main>
+
+<script>
+// ── global state ──────────────────────────────────────────────────────────
+let graphData = null;
+let network = null;
+let classColors = {};
+let physicsEnabled = true;
+
+const PALETTE = [
+    '#e94560','#53d8fb','#f7b801','#a239ea','#00bfa6',
+    '#ff6f61','#6c5ce7','#fd79a8','#00b894','#e17055',
+    '#0984e3','#fdcb6e','#e84393','#2ed573','#1e90ff',
+    '#ff6348','#7bed9f','#70a1ff','#ffa502','#a4b0be',
+];
+
+function getClassColor(className) {
+    if (!classColors[className]) {
+        const idx = Object.keys(classColors).length % PALETTE.length;
+        classColors[className] = PALETTE[idx];
+    }
+    return classColors[className];
+}
+
+// ── sample data generator ─────────────────────────────────────────────────
+function loadSample() {
+    const sample = {
+        nodes: [],
+        edges: [],
+        stats: {}
+    };
+    const classes = [
+        'com.example.frida.MainActivity',
+        'com.example.frida.ui.theme.FridaTheme',
+        'androidx.compose.ui.platform.AndroidComposeView',
+        'androidx.lifecycle.LifecycleRegistry',
+        'android.app.Activity',
+    ];
+    const methods = {
+        'com.example.frida.MainActivity': ['onCreate', 'onStart', 'onResume', 'onPause', 'setContent', 'enableEdgeToEdge'],
+        'com.example.frida.ui.theme.FridaTheme': ['FridaTheme', 'Greeting', 'GreetingPreview'],
+        'androidx.compose.ui.platform.AndroidComposeView': ['onMeasure', 'onLayout', 'onDraw', 'dispatchDraw'],
+        'androidx.lifecycle.LifecycleRegistry': ['handleLifecycleEvent', 'moveToState', 'addObserver'],
+        'android.app.Activity': ['onCreate', 'onStart', 'onResume', 'onPause', 'onStop', 'onDestroy', 'setContentView'],
+    };
+    // Add the virtual <root> caller
+    sample.nodes.push({ id: '<root>', label: '<root>', fullName: '<root>', className: '<root>', count: 50 });
+
+    // Generate nodes
+    for (const [cls, mtds] of Object.entries(methods)) {
+        for (const m of mtds) {
+            const id = cls + '.' + m;
+            const count = 1 + Math.floor(Math.random() * 40);
+            sample.nodes.push({
+                id: id, label: m, fullName: id, className: cls, count: count
+            });
+        }
+    }
+
+    // Generate edges (simulate realistic call patterns)
+    const callPatterns = [
+        // Activity lifecycle chain
+        ['<root>', 'com.example.frida.MainActivity.onCreate'],
+        ['com.example.frida.MainActivity.onCreate', 'android.app.Activity.onCreate'],
+        ['com.example.frida.MainActivity.onCreate', 'com.example.frida.MainActivity.enableEdgeToEdge'],
+        ['com.example.frida.MainActivity.onCreate', 'com.example.frida.MainActivity.setContent'],
+        ['com.example.frida.MainActivity.setContent', 'com.example.frida.ui.theme.FridaTheme.FridaTheme'],
+        ['com.example.frida.ui.theme.FridaTheme.FridaTheme', 'com.example.frida.ui.theme.FridaTheme.Greeting'],
+        ['com.example.frida.MainActivity.onStart', 'android.app.Activity.onStart'],
+        ['com.example.frida.MainActivity.onResume', 'android.app.Activity.onResume'],
+        ['androidx.lifecycle.LifecycleRegistry.handleLifecycleEvent', 'androidx.lifecycle.LifecycleRegistry.moveToState'],
+        ['androidx.lifecycle.LifecycleRegistry.moveToState', 'androidx.lifecycle.LifecycleRegistry.addObserver'],
+        ['androidx.compose.ui.platform.AndroidComposeView.onMeasure', 'androidx.compose.ui.platform.AndroidComposeView.onLayout'],
+        ['androidx.compose.ui.platform.AndroidComposeView.onLayout', 'androidx.compose.ui.platform.AndroidComposeView.onDraw'],
+        ['com.example.frida.MainActivity.onResume', 'androidx.compose.ui.platform.AndroidComposeView.dispatchDraw'],
+    ];
+
+    callPatterns.forEach(([src, tgt]) => {
+        const count = 1 + Math.floor(Math.random() * 10);
+        sample.edges.push({ source: src, target: tgt, count: count });
+    });
+
+    // Stats
+    const totalCalls = sample.edges.reduce((s, e) => s + e.count, 0);
+    sample.stats = {
+        nodeCount: sample.nodes.length,
+        edgeCount: sample.edges.length,
+        totalCalls: totalCalls
+    };
+
+    graphData = sample;
+    dropOverlay.style.display = 'none';
+    renderGraph(sample);
+    updateStats(sample);
+    buildClassList(sample);
+}
+
+// ── file handling ─────────────────────────────────────────────────────────
+const fileInput = document.getElementById('file-input');
+const dropOverlay = document.getElementById('drop-overlay');
+
+document.addEventListener('dragover', e => { e.preventDefault(); dropOverlay.classList.add('drag-over'); });
+document.addEventListener('dragleave', () => { dropOverlay.classList.remove('drag-over'); });
+document.addEventListener('drop', e => {
+    e.preventDefault();
+    dropOverlay.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.name.endsWith('.json')) loadFile(file);
+});
+
+function handleFile(event) {
+    const file = event.target.files[0];
+    if (file) loadFile(file);
+}
+
+function loadFile(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            graphData = JSON.parse(reader.result);
+            dropOverlay.style.display = 'none';
+            renderGraph(graphData);
+            updateStats(graphData);
+            buildClassList(graphData);
+        } catch (e) {
+            alert('Invalid JSON file: ' + e.message);
+        }
+    };
+    reader.readAsText(file);
+}
+
+// ── render graph ──────────────────────────────────────────────────────────
+function renderGraph(data) {
+    const container = document.getElementById('graph');
+
+    const nodeSet = new Set();
+    const visNodes = [];
+    const visEdges = [];
+
+    let maxNodeCount = 1, maxEdgeCount = 1;
+    data.nodes.forEach(n => { if (n.count > maxNodeCount) maxNodeCount = n.count; });
+    data.edges.forEach(e => { if (e.count > maxEdgeCount) maxEdgeCount = e.count; });
+
+    data.nodes.forEach(n => {
+        nodeSet.add(n.id);
+        const color = n.id === '<root>'
+            ? '#555'
+            : getClassColor(n.className);
+        const size = n.id === '<root>'
+            ? 12
+            : 8 + 32 * Math.log(1 + n.count) / Math.log(1 + maxNodeCount);
+
+        visNodes.push({
+            id: n.id,
+            label: n.label,
+            title: `<b>${n.label}</b>\nClass: ${n.className}\nCalls: ${n.count}`,
+            color: {
+                background: color,
+                border: n.id === '<root>' ? '#888' : '#fff',
+                highlight: { background: '#fff', border: color }
+            },
+            size: size,
+            font: { size: Math.max(8, Math.min(14, size * 0.7)), color: '#ddd', face: 'monospace' },
+            className: n.className,
+            count: n.count,
+            fullName: n.fullName || n.id,
+            shape: n.id === '<root>' ? 'diamond' : 'dot',
+        });
+    });
+
+    data.edges.forEach((e, i) => {
+        if (!nodeSet.has(e.source) || !nodeSet.has(e.target)) return;
+        const width = 0.5 + 3 * Math.log(1 + e.count) / Math.log(1 + maxEdgeCount);
+        visEdges.push({
+            id: 'e' + i,
+            from: e.source, to: e.target,
+            value: e.count,
+            title: `${e.source.split('.').pop()} → ${e.target.split('.').pop()}\nCalls: ${e.count}`,
+            arrows: { to: { enabled: true, scaleFactor: 0.6 } },
+            width: width,
+            color: { color: '#444', highlight: '#e94560', hover: '#aaa' },
+            smooth: { type: 'curvedCW', roundness: 0.2 },
+            count: e.count,
+        });
+    });
+
+    const nodesDs = new vis.DataSet(visNodes);
+    const edgesDs = new vis.DataSet(visEdges);
+
+    const options = {
+        physics: {
+            enabled: physicsEnabled,
+            solver: 'forceAtlas2Based',
+            forceAtlas2Based: {
+                gravitationalConstant: -50,
+                centralGravity: 0.01,
+                springLength: 150,
+                springConstant: 0.08,
+                damping: 0.4,
+            },
+            stabilization: { iterations: 100, fit: true },
+        },
+        interaction: {
+            hover: true,
+            tooltipDelay: 150,
+            zoomView: true,
+            dragView: true,
+            navigationButtons: true,
+            keyboard: { enabled: true, bindToWindow: false },
+        },
+        layout: { improvedLayout: true },
+    };
+
+    network = new vis.Network(container, { nodes: nodesDs, edges: edgesDs }, options);
+
+    let stabilized = false;
+    network.on('stabilizationIterationsDone', () => {
+        if (!stabilized) {
+            stabilized = true;
+            network.setOptions({ physics: { enabled: false } });
+            document.getElementById('btn-physics').classList.remove('active');
+            physicsEnabled = false;
+        }
+    });
+
+    // Click: highlight neighborhood
+    network.on('click', function (params) {
+        document.querySelectorAll('.class-item').forEach(el => el.classList.remove('selected'));
+
+        if (params.nodes.length > 0) {
+            const nodeId = params.nodes[0];
+            highlightNeighborhood(nodeId);
+            showFocusInfo(nodeId);
+        } else {
+            clearHighlight();
+            document.getElementById('focus-info').innerHTML =
+                '<span style="color:#888;">Click a node to see details</span>';
+        }
+    });
+
+    // Double-click: isolate node and its neighbors
+    network.on('doubleClick', function (params) {
+        if (params.nodes.length > 0) {
+            network.focus(params.nodes[0], { scale: 1.5, animation: { duration: 400, easingFunction: 'easeInOutQuad' } });
+        }
+    });
+
+    // Hover node: show connected edges
+    network.on('hoverNode', function (params) {
+        // Edges connected to hovered node get highlighted
+        const connected = network.getConnectedEdges(params.node);
+        // We could visually highlight them, but vis-network handles hover color
+    });
+
+    // Search handler
+    document.getElementById('search-input').addEventListener('input', function () {
+        const q = this.value.toLowerCase().trim();
+        if (!q) { clearHighlight(); return; }
+
+        const matched = data.nodes.filter(n =>
+            n.fullName && n.fullName.toLowerCase().includes(q)
+        );
+        if (matched.length > 0) {
+            // Focus first match and highlight all matches
+            const matchIds = matched.map(n => n.id);
+            highlightNodes(matchIds);
+            network.focus(matchIds[0], { scale: 1.3, animation: true });
+            network.selectNodes([matchIds[0]]);
+            showFocusInfo(matchIds[0]);
+        }
+    });
+}
+
+// ── highlight helpers ─────────────────────────────────────────────────────
+function highlightNeighborhood(nodeId) {
+    if (!network) return;
+    const connected = network.getConnectedNodes(nodeId);
+    const neighborhood = new Set([nodeId, ...connected]);
+
+    // Update all nodes: dim non-neighborhood
+    const allNodes = network.body.data.nodes.getIds();
+    const updates = allNodes.map(id => {
+        if (neighborhood.has(id)) {
+            return { id, opacity: 1.0, font: { color: '#fff' } };
+        } else {
+            return { id, opacity: 0.15, font: { color: '#333' } };
+        }
+    });
+    network.body.data.nodes.update(updates);
+
+    // Dim non-connected edges
+    const connectedEdges = new Set(network.getConnectedEdges(nodeId));
+    const allEdges = network.body.data.edges.getIds();
+    const edgeUpdates = allEdges.map(id => ({
+        id,
+        color: {
+            color: connectedEdges.has(id) ? '#e94560' : '#1a1a1a',
+            highlight: '#e94560',
+            hover: connectedEdges.has(id) ? '#fff' : '#333',
+        },
+        width: connectedEdges.has(id) ? undefined : 0.3,
+    }));
+    network.body.data.edges.update(edgeUpdates);
+}
+
+function highlightNodes(nodeIds) {
+    if (!network) return;
+    const set = new Set(nodeIds);
+    // Get neighborhood of all matched nodes
+    const allConnected = new Set(nodeIds);
+    nodeIds.forEach(id => {
+        network.getConnectedNodes(id).forEach(n => allConnected.add(n));
+    });
+
+    const allNodes = network.body.data.nodes.getIds();
+    const nodeUpdates = allNodes.map(id => ({
+        id,
+        opacity: allConnected.has(id) ? 1.0 : 0.1,
+        font: { color: allConnected.has(id) ? '#fff' : '#333' },
+    }));
+    network.body.data.nodes.update(nodeUpdates);
+
+    // Highlight edges from/to these nodes
+    const allEdges = network.body.data.edges.getIds();
+    const edgeUpdates = allEdges.map(id => {
+        const edge = network.body.data.edges.get(id);
+        const relevant = set.has(edge.from) || set.has(edge.to);
+        return {
+            id,
+            color: { color: relevant ? '#e94560' : '#1a1a1a', highlight: '#e94560' },
+            width: relevant ? undefined : 0.3,
+        };
+    });
+    network.body.data.edges.update(edgeUpdates);
+}
+
+function clearHighlight() {
+    if (!network) return;
+    const allNodes = network.body.data.nodes.getIds();
+    network.body.data.nodes.update(allNodes.map(id => ({
+        id, opacity: 1.0, font: { color: '#ddd' }
+    })));
+    const allEdges = network.body.data.edges.getIds();
+    network.body.data.edges.update(allEdges.map(id => ({
+        id, color: { color: '#444', highlight: '#e94560', hover: '#aaa' },
+        width: undefined,
+    })));
+    document.getElementById('search-input').value = '';
+}
+
+function showFocusInfo(nodeId) {
+    const node = graphData.nodes.find(n => n.id === nodeId);
+    if (!node) return;
+    document.getElementById('focus-info').innerHTML = `
+        <div style="margin-bottom:4px;"><strong>${node.label}</strong></div>
+        <div style="color:#888;font-size:0.85em;word-break:break-all;">${node.className}</div>
+        <div>Calls: <span style="color:var(--highlight);">${node.count}</span></div>
+    `;
+}
+
+// ── stats ─────────────────────────────────────────────────────────────────
+function updateStats(data) {
+    document.getElementById('stat-nodes').textContent = data.stats.nodeCount;
+    document.getElementById('stat-edges').textContent = data.stats.edgeCount;
+    document.getElementById('stat-calls').textContent = data.stats.totalCalls;
+}
+
+// ── class list ────────────────────────────────────────────────────────────
+function buildClassList(data) {
+    const classMap = {};
+    data.nodes.forEach(n => {
+        if (n.id === '<root>') return;
+        if (!classMap[n.className]) classMap[n.className] = { count: 0, methods: 0 };
+        classMap[n.className].count += n.count;
+        classMap[n.className].methods += 1;
+    });
+    window._classData = Object.entries(classMap).sort((a, b) => b[1].count - a[1].count);
+    renderClassList(window._classData);
+}
+
+function renderClassList(sorted) {
+    const container = document.getElementById('class-list');
+    container.innerHTML = sorted.map(([name, info]) => {
+        const color = getClassColor(name);
+        const shortName = name.split('.').pop();
+        return `<div class="class-item" data-class="${escapeHtml(name)}" onclick="focusClass('${escapeHtml(name)}')">
+            <span class="dot" style="background:${color};"></span>
+            <span class="name" title="${escapeHtml(name)}">${shortName}</span>
+            <span class="cnt">${info.methods}m</span>
+        </div>`;
+    }).join('');
+}
+
+function filterClasses() {
+    const q = document.getElementById('class-filter').value.toLowerCase();
+    const filtered = (window._classData || []).filter(([name]) => name.toLowerCase().includes(q));
+    renderClassList(filtered);
+}
+
+function focusClass(className) {
+    if (!network || !graphData) return;
+    const nodeIds = graphData.nodes.filter(n => n.className === className).map(n => n.id);
+    if (nodeIds.length > 0) {
+        highlightNodes(nodeIds);
+        network.focus(nodeIds[0], { scale: 1.3, animation: true });
+        network.selectNodes([nodeIds[0]]);
+        showFocusInfo(nodeIds[0]);
+        // Update class list selection
+        document.querySelectorAll('.class-item').forEach(el => el.classList.remove('selected'));
+        const item = document.querySelector(`.class-item[data-class="${escapeHtml(className)}"]`);
+        if (item) item.classList.add('selected');
+    }
+}
+
+function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// ── buttons ───────────────────────────────────────────────────────────────
+document.getElementById('btn-fit').addEventListener('click', () => {
+    if (network) network.fit({ animation: true });
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+    clearHighlight();
+    document.getElementById('focus-info').innerHTML = '<span style="color:#888;">Click a node to see details</span>';
+    document.querySelectorAll('.class-item').forEach(el => el.classList.remove('selected'));
+});
+document.getElementById('btn-export').addEventListener('click', () => {
+    if (!network) return;
+    const canvas = document.querySelector('#graph canvas');
+    if (canvas) {
+        const link = document.createElement('a');
+        link.download = 'callgraph.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    }
+});
+document.getElementById('btn-physics').addEventListener('click', function () {
+    if (!network) return;
+    physicsEnabled = !physicsEnabled;
+    network.setOptions({ physics: { enabled: physicsEnabled } });
+    if (physicsEnabled) {
+        this.classList.add('active');
+        // Auto-disable after stabilization
+        network.once('stabilizationIterationsDone', () => {
+            network.setOptions({ physics: { enabled: false } });
+            this.classList.remove('active');
+            physicsEnabled = false;
+        });
+    } else {
+        this.classList.remove('active');
+    }
+});
+
+// ── keyboard shortcuts ────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        clearHighlight();
+        document.getElementById('focus-info').innerHTML = '<span style="color:#888;">Click a node to see details</span>';
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault();
+        document.getElementById('search-input').focus();
+    }
+});
+
+// ── auto-load sample if URL has ?sample ───────────────────────────────────
+if (window.location.search.includes('sample')) {
+    setTimeout(loadSample, 100);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+{
+  "nodes": [
+    { "id": "<root>", "label": "<root>", "fullName": "<root>", "className": "<root>", "count": 120 },
+
+    { "id": "com.example.frida.MainActivity.onCreate", "label": "onCreate", "fullName": "com.example.frida.MainActivity.onCreate", "className": "com.example.frida.MainActivity", "count": 1 },
+    { "id": "com.example.frida.MainActivity.onStart", "label": "onStart", "fullName": "com.example.frida.MainActivity.onStart", "className": "com.example.frida.MainActivity", "count": 1 },
+    { "id": "com.example.frida.MainActivity.onResume", "label": "onResume", "fullName": "com.example.frida.MainActivity.onResume", "className": "com.example.frida.MainActivity", "count": 3 },
+    { "id": "com.example.frida.MainActivity.onPause", "label": "onPause", "fullName": "com.example.frida.MainActivity.onPause", "className": "com.example.frida.MainActivity", "count": 2 },
+    { "id": "com.example.frida.MainActivity.onStop", "label": "onStop", "fullName": "com.example.frida.MainActivity.onStop", "className": "com.example.frida.MainActivity", "count": 1 },
+    { "id": "com.example.frida.MainActivity.onDestroy", "label": "onDestroy", "fullName": "com.example.frida.MainActivity.onDestroy", "className": "com.example.frida.MainActivity", "count": 1 },
+    { "id": "com.example.frida.MainActivity.setContent", "label": "setContent", "fullName": "com.example.frida.MainActivity.setContent", "className": "com.example.frida.MainActivity", "count": 1 },
+    { "id": "com.example.frida.MainActivity.enableEdgeToEdge", "label": "enableEdgeToEdge", "fullName": "com.example.frida.MainActivity.enableEdgeToEdge", "className": "com.example.frida.MainActivity", "count": 1 },
+
+    { "id": "com.example.frida.ui.theme.FridaTheme.FridaTheme", "label": "FridaTheme", "fullName": "com.example.frida.ui.theme.FridaTheme.FridaTheme", "className": "com.example.frida.ui.theme.FridaTheme", "count": 8 },
+    { "id": "com.example.frida.ui.theme.FridaTheme.Greeting", "label": "Greeting", "fullName": "com.example.frida.ui.theme.FridaTheme.Greeting", "className": "com.example.frida.ui.theme.FridaTheme", "count": 15 },
+    { "id": "com.example.frida.ui.theme.FridaTheme.GreetingPreview", "label": "GreetingPreview", "fullName": "com.example.frida.ui.theme.FridaTheme.GreetingPreview", "className": "com.example.frida.ui.theme.FridaTheme", "count": 3 },
+    { "id": "com.example.frida.ui.theme.ColorKt.colors", "label": "colors", "fullName": "com.example.frida.ui.theme.ColorKt.colors", "className": "com.example.frida.ui.theme.ColorKt", "count": 12 },
+    { "id": "com.example.frida.ui.theme.TypeKt.Typography", "label": "Typography", "fullName": "com.example.frida.ui.theme.TypeKt.Typography", "className": "com.example.frida.ui.theme.TypeKt", "count": 4 },
+
+    { "id": "android.app.Activity.onCreate", "label": "onCreate", "fullName": "android.app.Activity.onCreate", "className": "android.app.Activity", "count": 26 },
+    { "id": "android.app.Activity.onStart", "label": "onStart", "fullName": "android.app.Activity.onStart", "className": "android.app.Activity", "count": 18 },
+    { "id": "android.app.Activity.onResume", "label": "onResume", "fullName": "android.app.Activity.onResume", "className": "android.app.Activity", "count": 12 },
+    { "id": "android.app.Activity.onPause", "label": "onPause", "fullName": "android.app.Activity.onPause", "className": "android.app.Activity", "count": 8 },
+    { "id": "android.app.Activity.setContentView", "label": "setContentView", "fullName": "android.app.Activity.setContentView", "className": "android.app.Activity", "count": 22 },
+
+    { "id": "androidx.compose.ui.platform.AndroidComposeView.onMeasure", "label": "onMeasure", "fullName": "androidx.compose.ui.platform.AndroidComposeView.onMeasure", "className": "androidx.compose.ui.platform.AndroidComposeView", "count": 35 },
+    { "id": "androidx.compose.ui.platform.AndroidComposeView.onLayout", "label": "onLayout", "fullName": "androidx.compose.ui.platform.AndroidComposeView.onLayout", "className": "androidx.compose.ui.platform.AndroidComposeView", "count": 28 },
+    { "id": "androidx.compose.ui.platform.AndroidComposeView.onDraw", "label": "onDraw", "fullName": "androidx.compose.ui.platform.AndroidComposeView.onDraw", "className": "androidx.compose.ui.platform.AndroidComposeView", "count": 42 },
+    { "id": "androidx.compose.ui.platform.AndroidComposeView.dispatchDraw", "label": "dispatchDraw", "fullName": "androidx.compose.ui.platform.AndroidComposeView.dispatchDraw", "className": "androidx.compose.ui.platform.AndroidComposeView", "count": 38 },
+    { "id": "androidx.compose.ui.platform.AndroidComposeView.dispatchTouchEvent", "label": "dispatchTouchEvent", "fullName": "androidx.compose.ui.platform.AndroidComposeView.dispatchTouchEvent", "className": "androidx.compose.ui.platform.AndroidComposeView", "count": 55 },
+
+    { "id": "androidx.lifecycle.LifecycleRegistry.handleLifecycleEvent", "label": "handleLifecycleEvent", "fullName": "androidx.lifecycle.LifecycleRegistry.handleLifecycleEvent", "className": "androidx.lifecycle.LifecycleRegistry", "count": 10 },
+    { "id": "androidx.lifecycle.LifecycleRegistry.moveToState", "label": "moveToState", "fullName": "androidx.lifecycle.LifecycleRegistry.moveToState", "className": "androidx.lifecycle.LifecycleRegistry", "count": 15 },
+    { "id": "androidx.lifecycle.LifecycleRegistry.addObserver", "label": "addObserver", "fullName": "androidx.lifecycle.LifecycleRegistry.addObserver", "className": "androidx.lifecycle.LifecycleRegistry", "count": 7 },
+
+    { "id": "androidx.savedstate.SavedStateRegistry.performRestore", "label": "performRestore", "fullName": "androidx.savedstate.SavedStateRegistry.performRestore", "className": "androidx.savedstate.SavedStateRegistry", "count": 2 },
+    { "id": "androidx.savedstate.SavedStateRegistry.performSave", "label": "performSave", "fullName": "androidx.savedstate.SavedStateRegistry.performSave", "className": "androidx.savedstate.SavedStateRegistry", "count": 2 }
+  ],
+
+  "edges": [
+    { "source": "<root>", "target": "com.example.frida.MainActivity.onCreate", "count": 1 },
+
+    { "source": "com.example.frida.MainActivity.onCreate", "target": "android.app.Activity.onCreate", "count": 1 },
+    { "source": "com.example.frida.MainActivity.onCreate", "target": "com.example.frida.MainActivity.enableEdgeToEdge", "count": 1 },
+    { "source": "com.example.frida.MainActivity.onCreate", "target": "com.example.frida.MainActivity.setContent", "count": 1 },
+    { "source": "com.example.frida.MainActivity.onCreate", "target": "android.app.Activity.setContentView", "count": 1 },
+
+    { "source": "com.example.frida.MainActivity.setContent", "target": "com.example.frida.ui.theme.FridaTheme.FridaTheme", "count": 5 },
+
+    { "source": "com.example.frida.ui.theme.FridaTheme.FridaTheme", "target": "com.example.frida.ui.theme.FridaTheme.Greeting", "count": 15 },
+    { "source": "com.example.frida.ui.theme.FridaTheme.FridaTheme", "target": "com.example.frida.ui.theme.ColorKt.colors", "count": 8 },
+    { "source": "com.example.frida.ui.theme.FridaTheme.FridaTheme", "target": "com.example.frida.ui.theme.TypeKt.Typography", "count": 4 },
+    { "source": "com.example.frida.ui.theme.FridaTheme.GreetingPreview", "target": "com.example.frida.ui.theme.FridaTheme.FridaTheme", "count": 2 },
+
+    { "source": "com.example.frida.MainActivity.onStart", "target": "android.app.Activity.onStart", "count": 1 },
+    { "source": "com.example.frida.MainActivity.onResume", "target": "android.app.Activity.onResume", "count": 3 },
+    { "source": "com.example.frida.MainActivity.onPause", "target": "android.app.Activity.onPause", "count": 2 },
+    { "source": "com.example.frida.MainActivity.onPause", "target": "androidx.savedstate.SavedStateRegistry.performSave", "count": 1 },
+
+    { "source": "androidx.lifecycle.LifecycleRegistry.handleLifecycleEvent", "target": "androidx.lifecycle.LifecycleRegistry.moveToState", "count": 10 },
+    { "source": "androidx.lifecycle.LifecycleRegistry.moveToState", "target": "androidx.lifecycle.LifecycleRegistry.addObserver", "count": 7 },
+    { "source": "androidx.lifecycle.LifecycleRegistry.moveToState", "target": "com.example.frida.MainActivity.onResume", "count": 3 },
+    { "source": "androidx.lifecycle.LifecycleRegistry.moveToState", "target": "com.example.frida.MainActivity.onStart", "count": 1 },
+
+    { "source": "androidx.compose.ui.platform.AndroidComposeView.onMeasure", "target": "androidx.compose.ui.platform.AndroidComposeView.onLayout", "count": 28 },
+    { "source": "androidx.compose.ui.platform.AndroidComposeView.onLayout", "target": "androidx.compose.ui.platform.AndroidComposeView.onDraw", "count": 26 },
+    { "source": "androidx.compose.ui.platform.AndroidComposeView.dispatchDraw", "target": "androidx.compose.ui.platform.AndroidComposeView.onDraw", "count": 35 },
+    { "source": "androidx.compose.ui.platform.AndroidComposeView.dispatchTouchEvent", "target": "androidx.compose.ui.platform.AndroidComposeView.onMeasure", "count": 12 },
+
+    { "source": "com.example.frida.MainActivity.onResume", "target": "androidx.compose.ui.platform.AndroidComposeView.dispatchDraw", "count": 3 },
+    { "source": "com.example.frida.MainActivity.onResume", "target": "androidx.lifecycle.LifecycleRegistry.handleLifecycleEvent", "count": 2 },
+    { "source": "com.example.frida.MainActivity.onStop", "target": "androidx.savedstate.SavedStateRegistry.performSave", "count": 1 },
+    { "source": "com.example.frida.MainActivity.onCreate", "target": "androidx.savedstate.SavedStateRegistry.performRestore", "count": 1 },
+
+    { "source": "com.example.frida.ui.theme.FridaTheme.Greeting", "target": "com.example.frida.ui.theme.ColorKt.colors", "count": 4 },
+    { "source": "com.example.frida.ui.theme.FridaTheme.Greeting", "target": "com.example.frida.ui.theme.TypeKt.Typography", "count": 3 },
+
+    { "source": "androidx.compose.ui.platform.AndroidComposeView.onDraw", "target": "com.example.frida.ui.theme.FridaTheme.Greeting", "count": 8 }
+  ],
+
+  "stats": {
+    "nodeCount": 27,
+    "edgeCount": 28,
+    "totalCalls": 284
+  }
+}
